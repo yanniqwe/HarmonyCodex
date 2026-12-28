@@ -4,7 +4,11 @@
 
 我们使用了已经存在的鸿蒙移植包 `ChatGPT_0.4.21.hap`，版本号 `1000031`，也对照过在该包基础上调试的自用版 `ChatGPT-MatePad.hap`。原作者已经把客户端、界面资源、Electron 环境、Codex 及若干命令行工具放进安装包。我们保留这些成果。这个仓库提供适配器和配套工具，不声称完成了原客户端的全部移植。
 
-早期讨论还提到 [Codex4hmpc](https://gitcode.com/cinyu/Codex4hmpc)。目前缺少把这份原包与该仓库、特定提交或发布者对应起来的完整证据，作者归属和适用的再分发条款待核实。有关 Codex 自身的开源组件，可查阅 [OpenAI 开源清单](https://developers.openai.com/codex/open-source/) 和 [Codex 项目](https://github.com/openai/codex)。包名相似、已有下载地址或其中一个组件开源，都不足以确认整包授权。
+[HAP Store 的 ChatGPT 条目](https://www.sydxky.cn/detail.php?id=1831)将开发者和投稿者列为 **CHSY**。条目说明该应用基于 Cinyu 的 [Codex4HMPC](https://gitcode.com/cinyu/Codex4hmpc) 和 LiquidStudio/ZCode 继续开发。包名 `com.example.codex4hmpc` 和历史版本 0.4.21 与适配输入吻合。该页未列出历史包的文件摘要，因此不能凭页面确定输入文件逐字节相同或对应某次源码提交。适配器以[完整 SHA-256](README.md#离线构建)核对输入，核对时商店展示的 0.4.29 尚未适配。
+
+[商店条款](https://www.sydxky.cn/terms.php)说明投稿版权归原作者，[免责协议](https://www.sydxky.cn/disclaimer.php)说明平台不授予应用权利。应用详情页另有学习交流和下载后 24 小时内删除提示。未查到覆盖第三方桌面应用、界面资源和修改后整包的再分发许可。开源组件按各自许可使用，见 [OpenAI 开源清单](https://learn.chatgpt.com/docs/open-source) 和 [Codex 仓库](https://github.com/openai/codex)。本项目没有打包发布上游客户端。
+
+**复核结果**　使用本次 Release 的 `HarmonyCodex.zip` 和匹配输入离线重建，两个输出的 SHA-256 与各自核对报告一致。每份保留 15,055 个 WebView 文件、35 份第三方声明，应用身份与请求权限不变。两份都是未签名包。版本历史和构建核对不能替代设备安装、登录与真实工具调用测试。
 
 ## 0.5.0 图形、编解码与自动分配
 

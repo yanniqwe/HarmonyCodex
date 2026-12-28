@@ -1,8 +1,48 @@
 # HarmonyCodex 0.5.0
 
-**沿用已有鸿蒙客户端，在平板和电脑之间继续写代码。**
+**让鸿蒙电脑或平板上的 Codex 自己运行本地工具，也能与 Windows 双向派单。**
 
-这个非官方项目从第三方提供的 `ChatGPT_0.4.21.hap` 起步。我们参考了已有安装包、先前的适配脚本、键鼠程序，以及平板端的复测记录。应用的界面、图标、应用名、包名和 Codex 核心都来自原包。我们主要做了鸿蒙运行环境修复、跨屏键鼠、文件交换和双向派单。具体文件和贡献边界见 [参考文件与改动记录](SOURCES.md)。
+本项目基于第三方桌面客户端。HarmonyCodex 0.5.0 是适配工具与协作套件的版本，适配输入固定为 0.4.21。[下载与完整配对指南](https://github.com/yanniqwe/HarmonyCodex/releases/tag/v0.5.0) · [键鼠程序](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.5.0/Pointer.exe) · [Windows 工具包](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.5.0/HarmonyCodex-Windows.zip) · [来源、新增与修复](SOURCES.md)
+
+## 想在鸿蒙上用 Codex，从这里开始
+
+**用我们的适配器时，Windows 负责准备安装包。适配成功后，鸿蒙端能自己开项目、用终端和调用本机工具，日常使用不需要 Windows 一直开机。** 调用在线模型仍需网络和你自己的登录。让两台设备互相派任务时，两端都要在线。
+
+| 你手里有什么 | 下一步 | 能得到什么 |
+|---|---|---|
+| 只有 Windows 版 Codex，想用鸿蒙桌面界面 | 先看 [HAP Store 上 CHSY 的 ChatGPT](https://www.sydxky.cn/detail.php?id=1831)，核对设备、版本和使用条件。登录下载及[签名安装](https://www.sydxky.cn/hokit.php#hokit-tutorial)由本人操作 | 第三方提供的客户端。核对时页面为 **0.4.29**，我们还没验证该版，不能直接应用 0.5.0 的修复 |
+| 已有获授权且匹配的 `ChatGPT_0.4.21.hap` | 下载 [HarmonyCodex.zip](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.5.0/HarmonyCodex.zip) 并解压。Windows 备好 Python 3.11+、Node.js 20+ 和超过 4 GiB 可用空间。将原包拖到 `build.cmd` | 在 `dist` 得到桌面版、平板适配版和两份核对报告。选一份自行签名安装 |
+| 想在鸿蒙终端里使用 Codex | 参阅 [OHcodex 的 HiShell 方案](https://github.com/HanversionOvO/OHcodex)和[作者的 HAP 发布页](https://github.com/HanversionOvO/OHcodex/releases/tag/v1.0.0)，或看 [codexforohos 的 HiShell / Harbors 方案](https://gitcode.com/zyh990312/codexforohos) | 第三方命令行方案。没有上述桌面界面，不可当适配器输入，和本项目的双向派单兼容性待测 |
+
+商店版本历史列有 0.4.21，未见该版公开下载链接或 SHA-256。**请勿改名套用新版，或为试用而卸载、降级已有应用。** 使用前请阅读详情页的学习交流和下载后 24 小时内删除提示，以及[站点条款](https://www.sydxky.cn/terms.php)和[免责协议](https://www.sydxky.cn/disclaimer.php)。我们尚未确认第三方桌面整包的再分发授权。本页提供适配工具和来源链接。
+
+<details>
+<summary><strong>只会用 Windows 上的 Codex？展开复制这段话给它</strong></summary>
+
+先在电脑上新建一个空文件夹，用 Codex 打开。已有可信且有权适配的原始 HAP 时，把它复制到这个文件夹。没有也可以先做检查。
+
+```text
+请帮我在鸿蒙上使用 Codex。项目 https://github.com/yanniqwe/HarmonyCodex/releases/tag/v0.5.0
+只检查我当前打开的文件夹和所需程序版本，不搜索其他目录，不上传文件、账号或签名。
+如果没有原始 HAP，给我下列两个选项，解释区别并停下。不要替我登录或下载第三方客户端。
+鸿蒙桌面客户端  https://www.sydxky.cn/detail.php?id=1831
+HiShell 终端方案  https://github.com/HanversionOvO/OHcodex
+如果有原始 HAP，先在本机算 SHA-256。只接受
+a0604aa35117aa403b4c6099a731e0e6cd7a388bf6350a7c0ce097719daa9d28
+不匹配或有多个候选先停下说明原因。不要修改原包、改名或放宽校验。
+匹配时先查 Python 3.11+、Node.js 20+ 和超过 4 GiB 空间。缺什么只告诉我缺的那一步。
+下载上述 Release 的 HarmonyCodex.zip，核对该 ZIP 的 SHA-256 为
+7b62993aa82aac8c7fcf3370427c4a276cb893ba3f1d3962d6c013b48ffd4ccf
+通过后解压到新目录，检查构建脚本，用 adapt.py 对原包离线构建两份未签名 HAP。
+核对输出和各自 JSON 报告中的摘要、设备类型、应用身份及权限。告诉我文件路径、适用设备和下一步签装方法。
+不要自动签名、安装、卸载或覆盖任何文件。没有真机验证的步骤请明确标注。
+```
+
+</details>
+
+**我们做了什么**　沿用原界面、图标、包名和权限，修复启动卡在组织设置、模型可回复但本地工具不可用、Git 后台通信和 Node 子进程异常等问题。我们将 10 个工具整理到应用私有工具包，并补充了 Bash 终端回退和跨设备协作。[查看逐项改动与验证范围](SOURCES.md)
+
+## 你还可以做什么
 
 本版新增离线图形与视频自检、独立原生硬件检查和两端坐标自动分配。客户端仍为 0.4.21。先看[新增、修复和出处](SOURCES.md)及[两端使用方法](exchange/README.md)。
 
