@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from patches import APP, BASE_SHA, BIN, BUNDLE, HNP, LIB, dump, require, scripts
 
-VERSION = '0.5.0'
+VERSION = '0.6.0'
 ABI = 'libs/arm64-v8a/'
 KEEP = [ABI + tool + '.bin' for tool in ('electron', 'sh', 'bash')]
 ASSETS = ('icudtl.dat', 'snapshot_blob.bin', 'v8_context_snapshot.bin')

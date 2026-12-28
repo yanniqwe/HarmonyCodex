@@ -1,0 +1,7 @@
+{
+  "name": "entry",
+  "version": "1.0.1",
+  "dependencies": {
+    "libduonnrt.so": "file:./src/main/cpp/types/libduonnrt"
+  }
+}

@@ -24,9 +24,11 @@ function executable(){
   if(process.platform==='openharmony'&&fs.existsSync('/data/app/bin/codex.bin'))return '/data/app/bin/codex.bin';
   return process.platform==='win32'?'codex.exe':'codex';
 }
-async function execute({cwd,action,text='',write=false,files=false,checkOnly=false,signal,started=()=>{},launch}){
+const buildGuard=' This is a one-off local build in the new job directory. Only compile and test code you write for this task. Use installed Python, Node.js, Clang or CMake and their standard libraries offline. Read only tool dependencies and this job. Do not run supplied commands, received code or attachments. Do not install dependencies or access the network. Report what actually ran, test results and relative paths. Never return paths outside the job, binaries, secrets or logs.';
+async function execute({cwd,action,build=false,text='',write=false,files=false,checkOnly=false,signal,started=()=>{},launch}){
   const structured=files&&action==='task';
   const editing=write&&action==='task'&&!structured;
+  check(!build||(editing&&text.trim()),'build requires a writable task');
   const command=launch?launch():cp.spawn(executable(),['app-server','--listen','stdio://'],{
     cwd,windowsHide:true,shell:false,stdio:['pipe','pipe','ignore']
   });
@@ -88,7 +90,7 @@ async function execute({cwd,action,text='',write=false,files=false,checkOnly=fal
     }catch{rejectTurn(Error('invalid app-server reply'))}
   });
   try{
-    await call('initialize',{clientInfo:{name:'harmony_exchange',title:'Harmony Exchange',version:'0.5.0'},
+    await call('initialize',{clientInfo:{name:'harmony_exchange',title:'Harmony Exchange',version:'0.6.0'},
       capabilities:{experimentalApi:true}});
     send({method:'initialized'});
     const config={'analytics.enabled':false,'features.apps':false,'features.multi_agent':false,
@@ -96,7 +98,7 @@ async function execute({cwd,action,text='',write=false,files=false,checkOnly=fal
     if(process.platform==='openharmony')Object.assign(config,{'features.code_mode':false,
       'features.code_mode_host':false,'features.code_mode_only':false});
     const r=await call('thread/start',{cwd,ephemeral:checkOnly,approvalPolicy:'on-request',
-      sandbox:editing?'workspace-write':'read-only',developerInstructions:guard+(structured?' Return a summary and at most five optional UTF-8 text files (md, txt, json or simple comma-separated csv without quotes, formulas or leading signs), flat filenames, 64 KiB total. Never claim they were written or use tools. The local client saves them.':''),config});
+      sandbox:editing?'workspace-write':'read-only',developerInstructions:guard+(build?buildGuard:'')+(structured?' Return a summary and at most five optional UTF-8 text files (md, txt, json or simple comma-separated csv without quotes, formulas or leading signs), flat filenames, 64 KiB total. Never claim they were written or use tools. The local client saves them.':''),config});
     tid=r.thread?.id;
     validate(r,cwd,editing);
     if(checkOnly)return 'ready';

@@ -1,8 +1,20 @@
-# HarmonyCodex 0.5.0
+# HarmonyCodex 0.6.0
 
 **在鸿蒙电脑或平板上打开项目、运行终端和使用 Git。** 装好后可以关掉 Windows，在鸿蒙端独立使用 Codex。在线模型需要联网和自己的账号。两端都在线时，还可以互相派任务、收回结果，共用一套键鼠。
 
-> 非官方预览版。主客户端沿用第三方 ChatGPT 0.4.21，0.5.0 是本项目的适配与协作工具版本。**主包未签名，需要用自己的华为开发者账号签名安装。** 安装现成主包无需在 Windows 上装 Python、Node.js 或编译源码。
+> 非官方预览版。主客户端沿用第三方 ChatGPT 0.4.21，本次更新协作工具与独立自检助手，主客户端继续使用 v0.5.0 的两份安装包。**主包未签名，需要用自己的华为开发者账号签名安装。** 安装现成主包无需在 Windows 上装 Python、Node.js 或编译源码。
+
+## v0.6.0 更新
+
+由 [@yanniqwe](https://github.com/yanniqwe) 发布 · [新版下载](https://github.com/yanniqwe/HarmonyCodex/releases/tag/v0.6.0) · [与 v0.5.0 对比](https://github.com/yanniqwe/HarmonyCodex/compare/v0.5.0...v0.6.0) · [参考与修复](SOURCES.md)
+
+| 想做什么 | 下载与使用 |
+|---|---|
+| 用鸿蒙设备派单，让 Windows 编译并返回结果 | [Windows 工具包](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.6.0/HarmonyCodex-Windows.zip) · [两端操作示例](exchange/README.md#跨设备编译)。在接收端确认具体任务，独立目录内执行 |
+| 看鸿蒙端能否实际跑通 NPU | [NpuLab.hap](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.6.0/NpuLab.hap) · [签名安装和结果解读](npu/README.md)。可独立运行，无需登录 Codex 或连接电脑 |
+| 用另一端核对 NPU 结果 | [完整源码包](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.6.0/HarmonyCodex.zip) · 两端使用新版 `exchange` 脚本，签名回传并复算 8192 个合成输入的加权和 |
+
+**从 v0.5.0 升级**　无需重装主客户端。把新版工具解压到新目录，两端使用同一版 `exchange`。保留旧版及各自的配对资料，不要把私钥复制给另一端。已在运行的接收程序仍用原代码，等在途任务完成后从新版目录启动。自动启动脚本和主包的版本校验见[升级说明](exchange/README.md#跨设备编译)。
 
 ## 1. 下载主客户端
 
@@ -86,16 +98,16 @@ git --version
 
 **只在鸿蒙端写代码，到上一步就可以开始。** 想让两台设备一起工作，再按需要下载下面的工具。
 
-- **用一套键鼠**　支持 BLE 外设模式的 Windows x64 电脑下载 [Pointer.exe](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.5.0/Pointer.exe)。填入平板当前分辨率，需要键盘跟随时点「选择键盘」并在外接键盘上按 F6。点「配对平板」，在平板蓝牙设置里选这台电脑。持续推向电脑屏幕左右边缘约 1.6 秒进入平板，按 F8 回到电脑。基础键鼠不要求平板另装助手。
-- **互传文件或双向派任务**　下载 [HarmonyCodex-Windows.zip](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.5.0/HarmonyCodex-Windows.zip) 并完整解压，先看 `QuickStart.txt`。双击 `Control.cmd` 打开协作工具，需要带 Tk 的 Python 3.11+、Node.js 20+，首次配对还需 `cryptography`。打开窗口不会自动配对或接单。
+- **用一套键鼠**　支持 BLE 外设模式的 Windows x64 电脑下载 [Pointer.exe](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.6.0/Pointer.exe)。填入平板当前分辨率，需要键盘跟随时点「选择键盘」并在外接键盘上按 F6。点「配对平板」，在平板蓝牙设置里选这台电脑。持续推向电脑屏幕左右边缘约 1.6 秒进入平板，按 F8 回到电脑。基础键鼠不要求平板另装助手。
+- **互传文件或双向派任务**　下载 [HarmonyCodex-Windows.zip](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.6.0/HarmonyCodex-Windows.zip) 并完整解压，先看 `QuickStart.txt`。双击 `Control.cmd` 打开协作工具，需要带 Tk 的 Python 3.11+、Node.js 20+，首次配对还需 `cryptography`。打开窗口不会自动配对或接单。
 - **先收发，再试模型**　两端在各自终端运行 `node -v`，均需 20 或更高版本。按[发布页](https://github.com/yanniqwe/HarmonyCodex/releases/tag/v0.5.0)的「从配对到第一张任务」完成文件配对、互认派单公钥，先发 `hello` 留言，查到 `received` 再发模型任务。接收模型任务的一端还需能运行已登录的 Codex `app-server`。只装 Windows 端 Codex 时，鸿蒙端有 Node.js 和配套脚本也可以向电脑派单。
 
 <details>
 <summary><strong>想让 Windows 上的 Codex 帮忙下载和核对？复制这段话</strong></summary>
 
 ```text
-请帮我准备 HarmonyCodex 0.5.0。查看 https://github.com/yanniqwe/HarmonyCodex/releases/tag/v0.5.0
-先确认目标设备类型。系统识别为 2in1 的下载 ChatGPT-Desktop.hap，普通 tablet 下载 ChatGPT-Tablet.hap。
+请帮我准备 HarmonyCodex 主客户端，沿用 0.5.0 的主包。查看 https://github.com/yanniqwe/HarmonyCodex/releases/tag/v0.5.0
+这里只需要主客户端，协作工具单独使用 v0.6.0。先确认目标设备类型。系统识别为 2in1 的下载 ChatGPT-Desktop.hap，普通 tablet 下载 ChatGPT-Tablet.hap。
 如果设备类型不明，先问我。只从该版本 Assets 选择一份，放在当前文件夹。若无对应附件请停下，不要改下助手、源码或其他版本。
 在本机计算 SHA-256，同时对照附件摘要和发布说明中的完整校验值。文件已存在时先核对，不覆盖。任何一项不符请停下。
 告诉我文件路径、核对结果和下一步如何用本人华为开发者账号签名安装。不要替我登录、签名、安装、卸载或上传本机文件。
@@ -110,7 +122,7 @@ git --version
 
 本项目基于已有鸿蒙移植包，保留原界面、图标、包名和权限。[HAP Store 条目](https://www.sydxky.cn/detail.php?id=1831)将开发者和投稿者列为 CHSY，并说明参考了 Cinyu 的 [Codex4HMPC](https://gitcode.com/cinyu/Codex4hmpc) 和 LiquidStudio/ZCode。条目有学习交流及下载后 24 小时内删除提示，另见[站点条款](https://www.sydxky.cn/terms.php)和[免责协议](https://www.sydxky.cn/disclaimer.php)。原客户端和第三方资源保留各自权利，项目 MIT 许可仅覆盖有权许可的贡献。没有确认覆盖整个客户端的再分发许可。
 
-**自行构建才需要原包。** 已有获授权的匹配原件时，按[离线构建](#离线构建)检查 `ChatGPT_0.4.21.hap` 的 SHA-256。在 Windows 准备 Python 3.11+、Node.js 20+ 和超过 4 GiB 可用空间，解压 [HarmonyCodex.zip](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.5.0/HarmonyCodex.zip)，把原件拖到 `build.cmd`。从 `dist` 选择一份未签名 HAP，按上文安装。请勿将适配后的主包或其他版本改名作为输入。
+**自行构建才需要原包。** 已有获授权的匹配原件时，按[离线构建](#离线构建)检查 `ChatGPT_0.4.21.hap` 的 SHA-256。在 Windows 准备 Python 3.11+、Node.js 20+ 和超过 4 GiB 可用空间，解压 [HarmonyCodex.zip](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.6.0/HarmonyCodex.zip)，把原件拖到 `build.cmd`。从 `dist` 选择一份未签名 HAP，按上文安装。请勿将适配后的主包或其他版本改名作为输入。
 
 只需要命令行也可以参考 [OHcodex](https://github.com/HanversionOvO/OHcodex) 及其[发布页](https://github.com/HanversionOvO/OHcodex/releases/tag/v1.0.0)，或 [codexforohos](https://gitcode.com/zyh990312/codexforohos)。这些项目各自独立，和本项目双向派单的兼容性仍待测试。
 
@@ -118,11 +130,11 @@ git --version
 
 ## 你还可以做什么
 
-本版新增离线图形与视频自检、独立原生硬件检查和两端坐标自动分配。客户端仍为 0.4.21。先看[新增、修复和出处](SOURCES.md)及[两端使用方法](exchange/README.md)。
+此前已有离线图形与视频自检、独立原生硬件检查和两端坐标自动分配。客户端仍为 0.4.21。先看[新增、修复和出处](SOURCES.md)及[两端使用方法](exchange/README.md)。
 
 | 你想做的事 | 从这里开始 | 已验证到哪一步 |
 |---|---|---|
-| 测图形、H.264 和画布录放 | [解压源码包](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.5.0/HarmonyCodex.zip)后在浏览器打开 `media/check.html` | 电脑浏览器合成样本通过。平板研发环境另有实测 |
+| 测图形、H.264 和画布录放 | [解压源码包](https://github.com/yanniqwe/HarmonyCodex/releases/download/v0.6.0/HarmonyCodex.zip)后在浏览器打开 `media/check.html` | 电脑浏览器合成样本通过。平板研发环境另有实测 |
 | 区分硬件编码、硬件解码和完整回环 | [独立原生工程](media/README.md) | ARM64 未签名构建通过，真机硬件类别待核实 |
 | 自动选择坐标计算端、复用回执 | [自动分配](exchange/README.md#先选要计算的内容) | 本机双端回环及配额边界通过，真实加速效果待测 |
 | 局域网直连、断线恢复与可选续期 | [长期计划](exchange/README.md#建立长期计划) | 本机双向回环，120 天模拟。实际系统启动接续待测 |

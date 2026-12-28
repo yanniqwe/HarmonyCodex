@@ -4,6 +4,7 @@
 const fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path');
 const {profile,folder,fileBytes,identity,endpoint,request}=require('./link.cjs');
 const {execute}=require('./codex.cjs');
+const diagnostics=require('./diagnostics.cjs');
 const output=require('./text-files.cjs');
 const products=require('./products.cjs');
 const data=path.join(profile,'dispatch');
@@ -241,15 +242,26 @@ async function run(io,k,id,opts={}){
   check(!fs.existsSync(local),'job already handled');
   const withdrawn=await cancelled(io,k,j);
   check(!opts.cancelOnly||withdrawn,'withdrawal unavailable');
-  if(j.action!=='note'&&!withdrawn)check(opts.work,'select a private work directory');
+  const special=diagnostics.parse(j.action,j.text);
+  if(!withdrawn){
+    if(opts.build||special.kind==='build'){
+      check(opts.build&&special.kind==='build'&&special.body,'review a marked build task and run it with --build');
+      check(!opts.files&&!opts.share&&!opts.write&&!opts.verifyNpu,'conflicting build options');
+    }
+    if(opts.verifyNpu)check(special.kind==='verify','expected a marked NPU receipt');
+    if(j.action!=='note'&&special.kind!=='verify')check(opts.work,'select a private work directory');
+  }
   // Claim once before opening a new thread. Never replay an interrupted task.
   exclusive(local,raw(s));
   let result=withdrawn?'接收端已在执行前撤回。':'received',ok=!withdrawn;
   try{
-    if(!withdrawn&&j.action!=='note'){
+    if(!withdrawn&&special.kind==='verify'){
+      ({ok,result}=diagnostics.verify(special.body));
+    }else if(!withdrawn&&j.action!=='note'){
       const cwd=makeWork(opts.work,id);
       s.work=cwd;save(local,s);
-      const answer=await (opts.execute||execute)({cwd,action:j.action,text:j.text,write:!!opts.write,files:!!opts.files,
+      const answer=await (opts.execute||execute)({cwd,action:j.action,text:opts.build?special.body:j.text,
+        build:!!opts.build,write:!!opts.write||!!opts.build,files:!!opts.files,
         signal:opts.signal,started:tid=>{s.thread=tid;save(local,s)}});
       if(opts.files&&j.action==='task'){
         const doc=output.parse(answer);
@@ -285,6 +297,8 @@ async function watch(io,k,opts){
           continue;
         }
         if(item.state!=='pending')continue;
+        // A listener must not consume or grant a one-off build request.
+        if(diagnostics.parse(item.action,item.text).kind==='build')continue;
         if(item.action!=='note'){
           if(!session.available()||Date.now()-last<30000)continue;
           last=Date.now();
@@ -301,6 +315,14 @@ async function watch(io,k,opts){
 }
 async function cli(args){
   let [op,route,id,...flags]=args;
+  if(op==='verify-npu'){
+    check(args.length===2,'verify-npu <file or ->');
+    const bytes=route==='-'?fs.readFileSync(0):get(path.resolve(route),1024);
+    check(bytes.length<=1024,'receipt too long');
+    const decision=diagnostics.verify(new TextDecoder('utf8',{fatal:true}).decode(bytes));
+    if(!decision.ok)process.exitCode=1;
+    return decision;
+  }
   const connecting=op==='connect';
   let host,port;
   if(connecting){
@@ -312,6 +334,12 @@ async function cli(args){
   if(op==='status')return rounds.status();
   if(op==='renew')return rounds.renew();
   if(op==='popup')return {window:await output.openLocal(null)};
+  if(args.includes('--build')||args.includes('--verify-npu')){
+    check(op==='run','special execution modes require a single run');
+    const build=flags.includes('--build');
+    check(build ? flags.length===3&&flags.includes('--work')&&!flags.includes('--verify-npu') :
+      flags.length===1&&flags[0]==='--verify-npu','run route ID --work Jobs --build | run route ID --verify-npu');
+  }
   if(op==='init')return init(route);
   if(op==='trust')return trust(route,id);
   const k=keys();
@@ -382,12 +410,12 @@ async function cli(args){
   const destIndex=flags.indexOf('--work');
   for(let i=0;i<flags.length;i++){
     if(flags[i]==='--work'){check(++i<flags.length&&!flags[i].startsWith('--'),'missing directory');continue}
-    check(['--open','--files','--write','--accept','--share-files'].includes(flags[i]),'unknown option');
+    check(['--open','--files','--write','--accept','--share-files','--build','--verify-npu'].includes(flags[i]),'unknown option');
   }
   check(flags.filter(x=>x==='--work').length<=1,'duplicate work directory');
   check(!(flags.includes('--write')&&flags.includes('--files')),'choose one output mode');
   check(!flags.includes('--share-files')||flags.includes('--files'),'--share-files requires --files');
-  const opts={share:flags.includes('--share-files'),open:flags.includes('--open'),files:flags.includes('--files'),write:flags.includes('--write'),accept:flags.includes('--accept'),
+  const opts={build:flags.includes('--build'),verifyNpu:flags.includes('--verify-npu'),share:flags.includes('--share-files'),open:flags.includes('--open'),files:flags.includes('--files'),write:flags.includes('--write'),accept:flags.includes('--accept'),
               work:destIndex<0?null:flags[destIndex+1],signal:controller.signal};
   if(opts.work){
     opts.work=folder(opts.work);
@@ -417,7 +445,7 @@ async function cli(args){
       if(server){server.close();server.closeAllConnections()}
     }
   }
-  throw Error('init, trust, note, task, ask, chat, list, run, result, wait, retry, flush, history, listen, connect, status, renew, popup, get, fetch, inspect, withdraw, queue, submit, drop');
+  throw Error('init, trust, note, task, ask, chat, list, run, result, wait, retry, flush, history, listen, connect, status, renew, popup, get, fetch, inspect, withdraw, queue, submit, drop, verify-npu');
 }
 module.exports={deliver,stage,drop,submit,products,withdraw,init,trust,prepare,keys,sign,verify,plain,transport,send,list,run,flush,reply,watch,receive};
 if(require.main===module)cli(process.argv.slice(2)).then(v=>console.log(JSON.stringify(v))).catch(e=>{

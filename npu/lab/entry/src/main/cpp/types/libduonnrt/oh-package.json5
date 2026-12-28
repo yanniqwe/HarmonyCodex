@@ -1,0 +1,5 @@
+{
+  "name": "libduonnrt.so",
+  "version": "1.0.1",
+  "types": "./Index.d.ts"
+}

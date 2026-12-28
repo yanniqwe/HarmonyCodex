@@ -65,7 +65,7 @@ def local_tools():
 
 def startup():
     import hashlib
-    modules = "session link jobs rounds compute schedule video codex text-files products".split()
+    modules = "session link jobs rounds compute schedule video codex text-files products diagnostics".split()
     digests = {k+'.cjs': hashlib.sha256((ROOT/'exchange'/(k+'.cjs')).read_bytes().replace(b'\r\n',b'\n')).hexdigest() for k in modules}
     return js('resume').replace('__HC_MODULES__', json.dumps(digests, sort_keys=True))
 

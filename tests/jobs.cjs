@@ -12,6 +12,13 @@ if(process.argv[2]==='fixture'){
     fs.appendFileSync('methods',method+'\n');
     const ok=result=>send({id,result});
     if(method==='thread/start'){
+      if(p.developerInstructions.includes('one-off local build')){
+        assert.equal(p.sandbox,'workspace-write');
+        assert.equal(p.config.sandbox_workspace_write.network_access,false);
+        assert.equal(p.config.web_search,'disabled');
+        assert.equal(p.approvalPolicy,'on-request');
+        fs.writeFileSync('build-context','isolated');
+      }
       ok({thread:{id:'fixture'},cwd:p.cwd,sandbox:{type:p.sandbox==='read-only'?'readOnly':'workspaceWrite',networkAccess:false,writableRoots:[]}});return;
     }
     if(method==='turn/start'){
@@ -157,7 +164,46 @@ if(process.argv[2]==='fixture'){
       assert.equal(ran,0);
       assert.equal((await b.j.reply(remote,kb,letter.id)).result,'received');
       await assert.rejects(a.j.run(local,ka,letter.id));
+      const diag=require('../exchange/diagnostics.cjs');
+      const buildRequest='【本地构建】\r\n编写测试程序并离线编译';
+      const build=await b.j.send(remote,kb,'task',buildRequest);
+      const buildOpts={work,execute:fixture};
+      await assert.rejects(a.j.run(local,ka,build.id,buildOpts),/marked build/);
+      await assert.rejects(a.j.run(local,ka,build.id,{...buildOpts,write:true}),/marked build/);
+      await assert.rejects(a.j.run(local,ka,build.id,{...buildOpts,files:true,build:true}),/conflicting/);
+      const emptyBuild=await b.j.send(remote,kb,'task','【本地构建】\n ');
+      await assert.rejects(a.j.run(local,ka,emptyBuild.id,{...buildOpts,build:true}),/marked build/);
+      const buildNote=await b.j.send(remote,kb,'note',buildRequest);
+      await assert.rejects(a.j.run(local,ka,buildNote.id,{...buildOpts,build:true}));
+      await a.j.run(local,ka,buildNote.id,{execute:()=>{ran++}});
+      assert.equal(ran,0);
+      await a.j.run(local,ka,build.id,{work,build:true,execute:o=>{
+        assert.equal(o.text,'编写测试程序并离线编译');
+        assert(o.build&&o.write&&!o.files);
+        return fixture(o);
+      }});
+      const buildFolder=path.join(work,'Job-'+build.id);
+      assert.equal(fs.readFileSync(path.join(buildFolder,'build-context'),'utf8'),'isolated');
+      assert((await b.j.reply(remote,kb,build.id)).ok);
+      await assert.rejects(a.j.run(local,ka,build.id,{...buildOpts,build:true}),/handled/);
+      for(const [op,total] of [['RELU',1070542600],['ABS',2146195604]]){
+        assert.equal(diag.reference(op),total);
+        const row='PASS NPU '+op+' 4096 2 1000 '+total; // synthetic timing
+        for(const test of [row,row+'0',row.replace('NPU','CPU'),row.replace('4096','1'),row+'\nextra']){
+          const check=await b.j.send(remote,kb,'task','【原生NPU验收】\r\n'+test+'\r\n');
+          await a.j.run(local,ka,check.id,{verifyNpu:true,execute:()=>{ran++}});
+          const got=await b.j.reply(remote,kb,check.id);
+          assert.equal(got.ok,test===row);
+          assert(got.result.startsWith(got.ok?'DUO3_CHECKED':'DUO3_REJECT'));
+        }
+      }
+      assert.equal(ran,0);
+      assert.equal(diag.parse('note',buildRequest).kind,undefined);
+      assert.equal(diag.parse('task','see '+buildRequest).kind,undefined);
+      console.log('PASS marked builds, local opt-in, signed numeric checks and negative controls');
       const {id}=await b.j.send(remote,kb,'task','test');
+      await assert.rejects(a.j.run(local,ka,id,{...buildOpts,build:true}));
+      await assert.rejects(a.j.run(local,ka,id,{verifyNpu:true}));
       const req=await a.j.receive(local,ka,id);
       assert.equal(req.action,'task');
       const packet=fs.readFileSync(path.join(share,fs.readdirSync(share).find(n=>n.endsWith(id+'.json'))));

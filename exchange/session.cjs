@@ -60,7 +60,7 @@ function install(){
   guard(p.startup&&p.role==='peer'&&period(p),'peer plan with --startup required');
   const target=path.join(link.profile,'boot');
   fs.mkdirSync(target,{mode:0o700});
-  for(const name of ['session','link','jobs','rounds','compute','schedule','video','codex','text-files','products']){
+  for(const name of ['session','link','jobs','rounds','compute','schedule','video','codex','text-files','products','diagnostics']){
     const file=name+'.cjs';
     const body=link.fileBytes(path.join(__dirname,file)).toString('utf8').replace(/\r\n/g,'\n');
     fs.writeFileSync(path.join(target,file),body,{mode:0o600,flag:'wx'});
