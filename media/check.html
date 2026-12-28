@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; media-src blob:; object-src 'none'; base-uri 'none'">
+<title>图形与视频自检 · HarmonyCodex</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4f3;color:#17332f;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}main{width:min(960px,93%);margin:5vh auto}
+header{display:flex;align-items:center;gap:10px;border-bottom:1px solid #b9cbc6;padding-bottom:16px;font-weight:600}svg{width:28px}header span{margin-left:auto;font-size:13px;color:#3e6561}
+h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.04em;margin:.7em 0 .15em}p{margin:4px 0 16px;color:#46655f}
+section{display:grid;grid-template-columns:1fr 1fr;gap:16px}article{background:white;border-radius:16px;padding:24px;min-width:0;border:1px solid #dae4e1;display:flex;flex-direction:column;gap:10px}h2{font-size:20px;margin:0}b{font-size:13px;letter-spacing:1px;color:#267064}
+button,select,label{font:inherit;border:1px solid #b8ccc6;border-radius:9px;padding:9px 13px;cursor:pointer;min-height:46px}button{background:#10604f;border:1px solid #10604f;color:white;font-weight:600}button:hover{background:#15483d}button:disabled{opacity:.55;cursor:wait}label,select{background:#f6f9f8;color:#17332f}input{position:absolute;width:1px;height:1px;opacity:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}.row>*{flex:1;text-align:center;white-space:nowrap}
+output{display:block;white-space:pre-line;overflow-wrap:anywhere;color:#21403b;padding:14px;background:#f0f5f4;border-radius:9px;font-size:14px;min-height:112px}
+output[data-kind=ok]{background:#e0f5ed}output[data-kind=warn]{background:#fff0db;color:#7e4815}
+#recorder{margin-top:16px}#recorder output{min-height:0}#recorder button{align-self:flex-start}
+h3{font-size:16px;margin-bottom:.2em}small{display:block;color:#46655f}label:focus-within{outline:2px solid #197863}
+@media(max-width:730px){section{grid-template-columns:1fr}main{margin:24px auto}article{padding:18px}}
+</style>
+<main>
+<header><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="4" width="22" height="17" rx="3" fill="#11604f"/><rect x="14" y="10" width="14" height="17" rx="3" fill="#8fc9ba" stroke="#eef4f3" stroke-width="2"/></svg>HarmonyCodex<span>离线自检</span></header>
+<h1>图形与视频自检</h1>
+<p>在当前设备上运行。页面不联网，不录屏，不读取剪贴板。关闭页面后结果清除。</p>
+<section>
+<article><b>01　WEBGL 2</b><h2>图形与亮度</h2>
+<p>生成 12 帧测试图案，逐像素对照着色器与 CPU 的亮度计算。也可以选择一张本地 PNG。</p>
+<div class="row"><button id="gl">测试合成图案</button><label>选择 PNG<input id="image" type="file" accept="image/png"></label></div>
+<output id="pixels" aria-live="polite">等待测试</output></article>
+<article><b>02　WEBCODECS</b><h2>H.264 编解码</h2>
+<p>使用 7 帧自制无声图案，核对解码帧数、时间戳与亮度误差。此测试不会使用所选图片。</p>
+<div class="row"><select id="preference" aria-label="编解码偏好"><option value="prefer-hardware">优先硬件</option><option value="prefer-software">优先软件</option><option value="no-preference">系统默认</option></select><button id="avc">开始测试</button></div>
+<output id="video" aria-live="polite">等待测试</output></article></section>
+<article id="recorder"><b>03　MEDIARECORDER</b><h2>画布录制与回放</h2>
+<p>在内存里录制约 2 秒的 720p 无声色块，回放后对照 MP4 样本数、播放帧数与丢帧。请保持页面可见。</p>
+<button id="record">测试录制与回放</button>
+<output id="play" aria-live="polite">等待测试</output></article>
+<h3>如何解读</h3>
+<small>WebGL 2 可由软件实现。浏览器接受的编解码偏好不代表实际硬件类别。若需要核实硬件类别，请在已授权设备上运行独立的原生自检，分别查看编码和解码的输出帧与结束标志。这里的耗时只对应本次输入和运行环境。</small>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const ensure=(v,s)=>{if(!v)throw Error(s)};
+function message(id,text,kind=''){const e=$(id);e.textContent=text;e.dataset.kind=kind}
+async function test(id,fn){
+  const inputs=document.querySelectorAll('button,select,input');
+  for(const e of inputs)e.disabled=true;
+  message(id,'正在核对…');
+  try{await new Promise(r=>setTimeout(r,20));message(id,await fn(),'ok')}
+  catch(e){message(id,'未确认通过\n'+String(e.message||e.name).slice(0,154),'warn')}
+  finally{for(const e of inputs)e.disabled=false}
+}
+function pattern(w,h,f){
+  const p=new Uint8Array(w*h*4);
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
+    p[i]=(x+f*13)%256;p[i+1]=(y*3+f*7)%256;p[i+2]=x<64+32*f?220:25;p[i+3]=255;
+  }
+  return p;
+}
+async function gpu(file){
+  let w=640,h=384,source=null;
+  if(file){
+    ensure(file.size<=16*1024*1024&&file.size>=33,'请选择不超过 16 MiB 的 PNG');
+    const header=new DataView(await file.slice(0,24).arrayBuffer());
+    ensure(header.getUint32(0)===0x89504e47&&header.getUint32(4)===0x0d0a1a0a&&header.getUint32(12)===0x49484452,'PNG 文件头无效');
+    w=header.getUint32(16);h=header.getUint32(20);
+    ensure(w>0&&h>0&&w<=4096&&h<=4096&&w*h<=8388608,'图像边长上限 4096，最多 8388608 像素');
+    const pic=await createImageBitmap(file);
+    try{
+      ensure(pic.width===w&&pic.height===h,'图像方向或尺寸变化');
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      const ctx=c.getContext('2d',{alpha:false});ctx.drawImage(pic,0,0);
+      source=new Uint8Array(ctx.getImageData(0,0,w,h).data.buffer);
+    }finally{pic.close()}
+  }
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const g=canvas.getContext('webgl2',{antialias:false});
+  ensure(g,'当前环境没有提供 WebGL 2');
+  try{
+    const program=g.createProgram();
+    function attach(type,code){
+      const s=g.createShader(type);g.shaderSource(s,code);g.compileShader(s);
+      ensure(g.getShaderParameter(s,g.COMPILE_STATUS),'着色器编译失败');
+      g.attachShader(program,s);g.deleteShader(s);
+    }
+    attach(g.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.0-1.0,0.0,1.0);}');
+    attach(g.FRAGMENT_SHADER,'#version 300 es\nprecision highp int;uniform highp usampler2D tex;out highp uvec4 color;void main(){uvec3 p=texelFetch(tex,ivec2(gl_FragCoord.xy),0).rgb;uint y=p.r*2126u+p.g*7152u+p.b*722u;color=uvec4(y&255u,(y>>8)&255u,y>>16,255u);}');
+    g.linkProgram(program);ensure(g.getProgramParameter(program,g.LINK_STATUS),'着色器链接失败');
+    g.useProgram(program);
+    function texture(){
+      const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);
+      g.texStorage2D(g.TEXTURE_2D,1,g.RGBA8UI,w,h);
+      for(const p of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,p,g.NEAREST);
+      return t;
+    }
+    const out=texture(),fb=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,fb);
+    g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,out,0);
+    ensure(g.checkFramebufferStatus(g.FRAMEBUFFER)===g.FRAMEBUFFER_COMPLETE,'当前环境不支持整数帧缓冲');
+    texture();g.viewport(0,0,w,h);
+    const dst=new Uint8Array(w*h*4);let elapsed=0,bad=0,total=0,n=file?1:12;
+    for(let f=0;f<n;f++){
+      const src=source||pattern(w,h,f),at=performance.now();
+      g.texSubImage2D(g.TEXTURE_2D,0,0,0,w,h,g.RGBA_INTEGER,g.UNSIGNED_BYTE,src);
+      g.drawArrays(g.TRIANGLES,0,3);
+      g.readPixels(0,0,w,h,g.RGBA_INTEGER,g.UNSIGNED_BYTE,dst);
+      elapsed+=performance.now()-at;
+      ensure(g.getError()===g.NO_ERROR&&!g.isContextLost(),'图形读回失败');
+      for(let j=0;j<dst.length;j+=4){
+        const y=src[j]*2126+src[j+1]*7152+src[j+2]*722;
+        if(y!==(dst[j]|dst[j+1]<<8|dst[j+2]<<16)||dst[j+3]!==255)bad++;
+        total+=y;
+      }
+    }
+    ensure(!bad,bad+' 个像素不同');
+    return '亮度逐像素一致 · '+n+' 帧\n'+(w*h*n).toLocaleString()+' 像素 · 平均亮度 '+(total/(w*h*n*10000)).toFixed(3)+' / 255\n纹理传入、绘制与读回 '+elapsed.toFixed(1)+' ms\n实际硬件类别未确认';
+  }finally{g.getExtension('WEBGL_lose_context')?.loseContext()}
+}
+async function codec(){
+  ensure(globalThis.VideoEncoder&&globalThis.VideoDecoder&&globalThis.VideoFrame,'浏览器未提供 WebCodecs，请检查本地页面权限');
+  const W=640,H=360,N=7,S=W*H,pre=$('preference').value;
+  const encoding={codec:'avc1.42001f',width:W,height:H,framerate:24,bitrate:2000000,avc:{format:'annexb'},latencyMode:'realtime'};
+  const decoding={codec:encoding.codec,codedWidth:W,codedHeight:H};
+  async function pick(type,config){
+    for(const choice of new Set([pre,'no-preference'])){
+      const c={...config,hardwareAcceleration:choice};
+      try{if((await type.isConfigSupported(c)).supported)return c}catch{}
+    }
+    throw Error('没有找到可用的 H.264 '+(type===VideoEncoder?'编码':'解码')+'配置');
+  }
+  const choices={'prefer-hardware':'硬件优先','prefer-software':'软件优先','no-preference':'默认'};
+  const en=await pick(VideoEncoder,encoding),de=await pick(VideoDecoder,decoding);
+  const chunks=[],pts=[],frames=[];
+  let fail,encoder,decoder,timer;
+  const error=e=>{fail=e};
+  const yAt=(x,k)=>x<96+64*k?196:48;
+  async function process(){
+    encoder=new VideoEncoder({output:v=>chunks.push(v),error});
+    encoder.configure(en);
+    const first=performance.now();
+    for(let i=0;i<N;i++){
+      const b=new Uint8Array(S*3/2).fill(128);
+      for(let j=0;j<S;j++)b[j]=yAt(j%W,i);
+      pts.push(Math.round(i*1e6/24));
+      const f=new VideoFrame(b,{format:'I420',codedWidth:W,codedHeight:H,timestamp:pts[i],
+        colorSpace:{matrix:'bt709',primaries:'bt709',transfer:'bt709',fullRange:false}});
+      try{encoder.encode(f,{keyFrame:i===0})}finally{f.close()}
+    }
+    await encoder.flush();if(fail)throw fail;
+    const second=performance.now();
+    ensure(chunks.length===N,'编码输出数量不符');
+    decoder=new VideoDecoder({output:v=>frames.push(v),error});decoder.configure(de);
+    for(const chunk of chunks)decoder.decode(chunk);
+    await decoder.flush();if(fail)throw fail;
+    const third=performance.now();
+    ensure(frames.length===N,'解码输出数量不符');
+    let sum=0,peak=0;
+    for(let i=0;i<N;i++){
+      const f=frames[i];
+      ensure(f.timestamp===pts[i]&&f.visibleRect.width===W&&f.visibleRect.height===H,'时间戳或尺寸不符');
+      const b=new Uint8Array(f.allocationSize()),[layout]=await f.copyTo(b);
+      const rgb=/^(RGBA|RGBX|BGRA|BGRX)$/.test(f.format),blue=f.format.startsWith('B');
+      ensure(rgb||['I420','NV12','I422','I444'].includes(f.format),'暂不支持该像素格式');
+      let frameError=0;
+      for(let r=0;r<H;r++)for(let x=0;x<W;x++){
+        const j=layout.offset+r*layout.stride+x*(rgb?4:1);
+        const y=rgb?Math.round(16+219/255*(.2126*b[j+(blue?2:0)]+.7152*b[j+1]+.0722*b[j+(blue?0:2)])):b[j];
+        const delta=Math.abs(y-yAt(x,i));frameError+=delta;peak=Math.max(peak,delta);
+      }
+      ensure(frameError/S<=4&&peak<=32,'亮度误差超过限制');sum+=frameError;
+    }
+    return '编码 '+N+' 帧 · '+choices[en.hardwareAcceleration]+' · '+(second-first).toFixed(1)+' ms\n解码 '+N+' 帧 · '+choices[de.hardwareAcceleration]+' · '+(third-second).toFixed(1)+' ms\n时间戳一致 · 亮度平均误差 '+(sum/N/S).toFixed(3)+'，最大 '+peak+'\n硬编与硬解类别均未确认';
+  }
+  try{
+    return await Promise.race([process(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('编解码超时')),20000)})]);
+  }finally{
+    clearTimeout(timer);for(const f of frames)f.close();
+    if(encoder&&encoder.state!=='closed')encoder.close();
+    if(decoder&&decoder.state!=='closed')decoder.close();
+  }
+}
+// Only the single-track, fragmented MP4 created by this page is accepted.
+function samples(buffer){
+  const view=new DataView(buffer);
+  let count=0;
+  function walk(i,end,level){
+    while(i<end){
+      ensure(i+8<=end,'MP4 头不完整');
+      const n=view.getUint32(i)||end-i,kind=view.getUint32(i+4);
+      ensure(n>=8&&i+n<=end,'不支持此 MP4 分段格式');
+      if((level===0&&kind===0x6d6f6f66)||(level===1&&kind===0x74726166))walk(i+8,i+n,level+1);
+      if(level===2&&kind===0x7472756e){
+        ensure(n>=16,'trun 表不完整');
+        count+=view.getUint32(i+12);
+      }
+      i+=n;
+    }
+  }
+  walk(0,view.byteLength,0);
+  ensure(count>1&&count<500,'没有可核对的 MP4 视频样本表');
+  return count;
+}
+async function recorder(){
+  const canvas=document.createElement('canvas'),video=document.createElement('video');
+  canvas.width=1280;canvas.height=720;
+  const ctx=canvas.getContext('2d');
+  ensure(globalThis.MediaRecorder&&canvas.captureStream&&video.getVideoPlaybackQuality,'当前环境缺少录制或播放统计接口');
+  const mimeType=['video/mp4;codecs=avc1.42001f','video/mp4;codecs=avc1.42E01F','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m));
+  ensure(mimeType,'不支持录制 MP4');
+  const stream=canvas.captureStream(24),parts=[];
+  let timer,url,rec,frame,hidden=false;
+  const visibility=()=>{if(document.hidden)hidden=true};
+  document.addEventListener('visibilitychange',visibility);
+  try{
+    rec=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:2000000});
+    rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+    await new Promise((resolve,reject)=>{
+      rec.onstop=resolve;
+      rec.onerror=()=>reject(Error('录制失败'));
+      rec.start();
+      const start=performance.now();
+      function draw(t){
+        ctx.fillStyle='#163831';ctx.fillRect(0,0,1280,720);
+        ctx.fillStyle='#b2efd7';ctx.fillRect(24+(t-start)*.5,160,180,400);
+        if(t-start>=2000){rec.stop();return}
+        frame=requestAnimationFrame(draw);
+      }
+      draw(start);
+      timer=setTimeout(()=>reject(Error('录制超时')),8000);
+    });
+    clearTimeout(timer);
+    const file=new Blob(parts,{type:mimeType});
+    ensure(file.size>0&&file.size<16777216,'录制大小异常');
+    const count=samples(await file.arrayBuffer());
+    video.muted=true;video.playsInline=true;
+    video.style.cssText='width:144px;height:81px;border-radius:6px';
+    $('recorder').insertBefore(video,$('play'));
+    await new Promise((resolve,reject)=>{
+      video.onended=resolve;video.onerror=()=>reject(Error('本机无法回放录制结果'));
+      timer=setTimeout(()=>reject(Error('回放超时')),10000);
+      video.src=url=URL.createObjectURL(file);video.play().catch(reject);
+    });
+    const {totalVideoFrames:total,droppedVideoFrames:dropped}=video.getVideoPlaybackQuality();
+    const report='MP4 样本 '+count+' · 回放统计 '+total+' · 丢帧 '+dropped;
+    ensure(!hidden&&video.videoWidth===1280&&video.videoHeight===720&&count===total&&dropped===0,report+'。请保持前台重测');
+    return report+'\n录制与播放对应，硬件类别未确认';
+  }finally{
+    document.removeEventListener('visibilitychange',visibility);cancelAnimationFrame(frame);clearTimeout(timer);
+    if(rec&&rec.state!=='inactive')rec.stop();
+    for(const t of stream.getTracks())t.stop();
+    video.pause();video.removeAttribute('src');video.load();video.remove();
+    if(url)URL.revokeObjectURL(url);
+  }
+}
+$('record').onclick=()=>test('play',recorder);
+$('gl').onclick=()=>test('pixels',()=>gpu());
+$('image').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)test('pixels',()=>gpu(f))};
+$('avc').onclick=()=>test('video',codec);
+</script>
+</html>

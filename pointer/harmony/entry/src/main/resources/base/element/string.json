@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "clipboard_reason",
+      "value": "用于鼠标返回已配对电脑时同步新复制的文字，可随时停止。"
+    },
+    {
+      "name": "bluetooth_reason",
+      "value": "用于检查选定电脑的键鼠蓝牙连接，在意外断开时请求系统回连。"
+    }
+  ]
+}
