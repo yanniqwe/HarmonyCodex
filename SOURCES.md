@@ -6,7 +6,7 @@
 
 [HAP Store 的 ChatGPT 条目](https://www.sydxky.cn/detail.php?id=1831)将开发者和投稿者列为 **CHSY**。条目说明该应用基于 Cinyu 的 [Codex4HMPC](https://gitcode.com/cinyu/Codex4hmpc) 和 LiquidStudio/ZCode 继续开发。包名 `com.example.codex4hmpc` 和历史版本 0.4.21 与适配输入吻合。该页未列出历史包的文件摘要，因此不能凭页面确定输入文件逐字节相同或对应某次源码提交。适配器以[完整 SHA-256](README.md#离线构建)核对输入，核对时商店展示的 0.4.29 尚未适配。
 
-[商店条款](https://www.sydxky.cn/terms.php)说明投稿版权归原作者，[免责协议](https://www.sydxky.cn/disclaimer.php)说明平台不授予应用权利。应用详情页另有学习交流和下载后 24 小时内删除提示。未查到覆盖第三方桌面应用、界面资源和修改后整包的再分发许可。开源组件按各自许可使用，见 [OpenAI 开源清单](https://learn.chatgpt.com/docs/open-source) 和 [Codex 仓库](https://github.com/openai/codex)。本项目没有打包发布上游客户端。
+[商店条款](https://www.sydxky.cn/terms.php)说明投稿版权归原作者，[免责协议](https://www.sydxky.cn/disclaimer.php)说明平台不授予应用权利。应用详情页另有学习交流和下载后 24 小时内删除提示。未查到覆盖第三方桌面应用、界面资源和修改后整包的再分发许可。开源组件按各自许可使用，见 [OpenAI 开源清单](https://learn.chatgpt.com/docs/open-source) 和 [Codex 仓库](https://github.com/openai/codex)。本项目的源码 ZIP 不含原始客户端。[v0.5.0 的两个主包](https://github.com/yanniqwe/HarmonyCodex/releases/tag/v0.5.0) 是基于上述原件生成的未签名适配包，包含上游客户端与第三方资源。仓库的 MIT 许可不覆盖这些第三方内容。
 
 **复核结果**　使用本次 Release 的 `HarmonyCodex.zip` 和匹配输入离线重建，两个输出的 SHA-256 与各自核对报告一致。每份保留 15,055 个 WebView 文件、35 份第三方声明，应用身份与请求权限不变。两份都是未签名包。版本历史和构建核对不能替代设备安装、登录与真实工具调用测试。
 
