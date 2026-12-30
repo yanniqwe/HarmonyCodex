@@ -1,0 +1,4 @@
+interface:
+  display_name: "鸿蒙文件管理"
+  short_description: "查找和预览已授权的文件，核对版本，按操作编号撤销或恢复"
+  default_prompt: "用 $matepad-duo-files 列出我已授权的鸿蒙文件夹。"

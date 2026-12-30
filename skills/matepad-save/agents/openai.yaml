@@ -1,0 +1,4 @@
+interface:
+  display_name: "保存到鸿蒙文件"
+  short_description: "把对话成品存到平板桌面、文档或下载，自动保留同名文件并校验副本"
+  default_prompt: "请用 $matepad-save 把刚完成的文件保存到平板的下载文件夹。"
